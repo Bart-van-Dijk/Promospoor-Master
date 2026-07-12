@@ -4,26 +4,31 @@
 #define Instellingen_h
 
 // Baan instellingen ---------------------------------------------------------------------
+// default waardes (worden oveschreven vanuit EEPROM)
 
-// wachttijd 
-#define WISSEL_WACHT_MS 2000
-#define STATION_WACHT_MS_MAX 10000
-#define STATION_WACHT_MS_MIN 2000
+struct settings {
+  // wachttijd 
+  unsigned long WisselWachtMs      = 2000;
+  unsigned long StationWachtMaxMs  = 10000;
+  unsigned long StationWachtMinMs  = 2000;
 
-// snelheden van de baan
-#define BAAN_VERTREKSNELHEID 25
-#define BAAN_STOPSNELHEID 5
-#define BAAN_RIJSNELHEID 50
+  // snelheden van de baan
+  uint8_t BaanSnelheidVertrek = 25;
+  uint8_t BaanSnelheidStop    = 5;
+  uint8_t BaanSnelheidRijden  = 50; 
+};
 
-// Motor instellingen
-#define PWM_MIN 20       // minimale pwm instelling, lager beweegt de lock niet
-#define PWM_MAX 255      // maximale pwm instelling (max 255)
-#define ACC_STEP 2       // met hoeveel gaat de snelheid omhoog per interval bij optrekken
-#define BREAK_STEP 2     // met hoeveel gaat de snelheid omlaag per interval bij afremmen
-#define SP_INTERVAL 100  // aantal miliseconden tussen een snelheid verandering stap
+#define MOTORREMSTAP        2     // met hoeveel gaat de snelheid omlaag per interval bij afremmen
+#define MOTOROPTREKSTAP     2     // met hoeveel gaat de snelheid omhoog per interval bij optrekken
+#define MOTORSTAPINTERVALMS 100   // interval tussen checks om snelheid te veranderen
+#define MOTORPWMMIN         20    // minimale pwm instelling, lager beweegt de lock niet
+#define MOTORPWMMAX         255   // maximale pwm instelling (max 255)
+
+// EEPROM Address instellingen
+#define ADDR_SETTINGS 0
+
 
 // Einde baan instellingen -----------------------------------------------------------------
-
 
 // status of blok, sensor, button of wissel
 #define AAN 1
@@ -38,7 +43,7 @@
 #define AFLOPEND    2   // rij in de richting van de lagere blokken
 
 // aantal aansluitingen
-#define SENSORCOUNT 10
+#define SENSORCOUNT 12
 #define SECTIECOUNT 2
 #define INPUTCOUNT 9
 #define BLOKCOUNT 4
@@ -70,7 +75,7 @@ struct wissel {
 };
 // SENSOR = AAN, wissel staat rechtdoor
 
-uint8_t b_sensors[SENSORCOUNT] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+uint8_t b_sensors[SENSORCOUNT] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
 uint8_t nc = 0;
 
 uint8_t* b_sectieinputs[SECTIECOUNT][INPUTCOUNT] = {

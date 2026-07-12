@@ -14,6 +14,9 @@
 #include "Motor.h"
 #include "Buttons.h"
 
+// instellingen
+settings set;
+
 // motor
 motorDriver Motor(PIN_MOTOR_A_1, PIN_MOTOR_A_2, PIN_MOTOR_A_PWM, PIN_MOTOR_STANDBY);
 
@@ -38,10 +41,11 @@ void onMotorUpdate(uint8_t aSpeed);
 uint8_t baan_status = BAAN_UIT;
 uint8_t baan_doelblok = 0;
 unsigned long baan_lasttime = 0;
-unsigned long baan_wachttijd = STATION_WACHT_MS_MIN;
+unsigned long baan_wachttijd = set.StationWachtMinMs;
 
 psButton Button1(PIN_BUTTON_1, true);
 psButton Button2(PIN_BUTTON_2, true);
+
 
 void setup() {
   Serial.begin(115200);
@@ -66,8 +70,11 @@ void setup() {
     Serial.println(F("Menu fout"));
   }
 
+  // instellingen laden uit EEPROM
+  LaadInstellingen();
+
   // initieer motor
-  Motor.init(ACC_STEP, BREAK_STEP, SP_INTERVAL, PWM_MIN, PWM_MAX);
+  Motor.init(MOTOROPTREKSTAP, MOTORREMSTAP, MOTORSTAPINTERVALMS, MOTORPWMMIN, MOTORPWMMAX);
   Motor.onUpdate(onMotorUpdate);
 
   Serial.println("");
@@ -201,9 +208,9 @@ void screen_update() {
 void baan_update() {
   switch (baan_status) {
     case BAAN_WACHTOPWISSEL:
-      if ((millis() - baan_lasttime) > WISSEL_WACHT_MS) {
+      if ((millis() - baan_lasttime) > set.WisselWachtMs) {
         baan_status = BAAN_RIJDEN;
-        Motor.speed(BAAN_VERTREKSNELHEID);
+        Motor.speed(set.BaanSnelheidVertrek);
         screen_update();
       };
       break;
@@ -217,31 +224,23 @@ void baan_update() {
       // check op sensors
       if (Motor.direction == OPLOPEND) {
         if (b_sensors[2] == AAN) {
-          if (Motor.targetSpeed != BAAN_RIJSNELHEID) {
-            Motor.speed(BAAN_RIJSNELHEID);
-          }
+            Motor.speed(set.BaanSnelheidRijden);
         }
         if (b_sensors[3] == AAN) {
-          if (Motor.targetSpeed != BAAN_VERTREKSNELHEID) {
-            Motor.speed(BAAN_STOPSNELHEID);
-          }
+            Motor.speed(set.BaanSnelheidStop);
         }
       } else {
         if (b_sensors[3] == AAN) {
-          if (Motor.targetSpeed != BAAN_RIJSNELHEID) {
-            Motor.speed(BAAN_RIJSNELHEID);
-          }
+            Motor.speed(set.BaanSnelheidRijden);
         }
         if (b_sensors[2] == AAN) {
-          if (Motor.targetSpeed != BAAN_VERTREKSNELHEID) {
-            Motor.speed(BAAN_STOPSNELHEID);
-          }
+            Motor.speed(set.BaanSnelheidStop);
         }
       }
       if (*b_blokken[baan_doelblok].sensor == AAN) {
         Motor.stop();
         baan_status = BAAN_WACHTOPSTATION;
-        baan_wachttijd = random(STATION_WACHT_MS_MIN, STATION_WACHT_MS_MAX);
+        baan_wachttijd = random(set.StationWachtMinMs, set.StationWachtMaxMs);
         baan_lasttime = millis();
         screen_update();
       }
@@ -456,6 +455,111 @@ void TestWissel(void) {
   }
 }
 
+void SettingsOverzicht(void) {
+  Serial.println(F(""));
+  Serial.println(F("Baan instellingen----"));
+  Serial.print(F("0 - Wissel wacht tijd (Ms)      : "));
+  Serial.println(set.WisselWachtMs);
+  Serial.print(F("1 - Station wacht tijd Max (Ms)  : "));
+  Serial.println(set.StationWachtMaxMs);
+  Serial.print(F("2 - Station wacht tijd Min (Ms)  : "));
+  Serial.println(set.StationWachtMinMs);
+  Serial.println(F(""));
+  Serial.print(F("3 - Baan vertrek snelheid %      : "));
+  Serial.println(set.BaanSnelheidVertrek);
+  Serial.print(F("4 - Baan stop snelheid %         : "));
+  Serial.println(set.BaanSnelheidStop);
+  Serial.print(F("5 - Baan rij snelheid %          : "));
+  Serial.println(set.BaanSnelheidRijden);
+  Serial.println(F(""));
+  Serial.println(F("S - Opslaan settings naar EEPROM"));
+  CmdLine.giveCmdPrompt();
+};
+
+void SetWisselWachtTijd(void)
+{
+  String aValue = "Set wissel wacht tijd ";
+
+  if (CmdLine.getStrValue(aValue) == false) {
+    Serial.println(F(""));
+    Serial.println(F("Entry failure"));
+  } else {
+    set.WisselWachtMs = atoi(aValue.c_str());
+  }  
+  CmdLine.giveCmdPrompt();
+}
+
+void SetStationMax(void)
+{
+  String aValue = "Set max station wachttijd in Ms ";
+
+  if (CmdLine.getStrValue(aValue) == false) {
+    Serial.println(F(""));
+    Serial.println(F("Entry failure"));
+  } else {
+    set.StationWachtMaxMs = atoi(aValue.c_str());
+  }  
+  CmdLine.giveCmdPrompt();
+}
+
+void SetStationMin(void)
+{
+  String aValue = "Set min station wachttijd in Ms ";
+
+  if (CmdLine.getStrValue(aValue) == false) {
+    Serial.println(F(""));
+    Serial.println(F("Entry failure"));
+  } else {
+    set.StationWachtMinMs = atoi(aValue.c_str());
+  }  
+  CmdLine.giveCmdPrompt();
+}
+
+void SetBaanVertrek(void){
+  String aValue = "Set baan vertrek snelheid % ";
+
+  if (CmdLine.getStrValue(aValue) == false) {
+    Serial.println(F(""));
+    Serial.println(F("Entry failure"));
+  } else {
+    set.BaanSnelheidVertrek = atoi(aValue.c_str());
+  }  
+  CmdLine.giveCmdPrompt();
+}
+
+void SetBaanStop(void){
+  String aValue = "Set baan stop snelheid % ";
+
+  if (CmdLine.getStrValue(aValue) == false) {
+    Serial.println(F(""));
+    Serial.println(F("Entry failure"));
+  } else {
+    set.BaanSnelheidStop = atoi(aValue.c_str());
+  }  
+  CmdLine.giveCmdPrompt();
+}
+
+void SetBaanRij(void){
+  String aValue = "Set baan rij snelheid % ";
+
+  if (CmdLine.getStrValue(aValue) == false) {
+    Serial.println(F(""));
+    Serial.println(F("Entry failure"));
+  } else {
+    set.BaanSnelheidRijden = atoi(aValue.c_str());
+  }  
+  CmdLine.giveCmdPrompt();
+}
+
+void LaadInstellingen(void){
+   EEPROM.get(ADDR_SETTINGS, set); 
+}
+
+void OpslaanInstellingen(void){
+  EEPROM.put(ADDR_SETTINGS, set);
+  Serial.println(F("Instellingen opgeslagen"));
+  CmdLine.giveCmdPrompt();
+};
 // ---------------
 
 //Atmega 328p (Arduino Uno, Nano)

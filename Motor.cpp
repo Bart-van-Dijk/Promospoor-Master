@@ -97,8 +97,10 @@ void motorDriver::setdirection(uint8_t aDir){
 }
 
 void motorDriver::speed(uint8_t aNewspeedPerc){
-  targetSpeed = aNewspeedPerc;
-  _lastMillis = millis();
+  if(aNewspeedPerc != targetSpeed){
+    targetSpeed = aNewspeedPerc;
+    _lastMillis = millis();
+  }
 }
 
 
